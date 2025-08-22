@@ -1,0 +1,12 @@
+version: "3.8"
+
+services:
+  tim-generator:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_ENV=production
+    restart: unless-stopped
+    volumes:
+      - ./downloads:/app/downloads # Optional: for persistent downloads

@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>J2735 TIM Message Generator</title>
+
+    <!-- Leaflet CSS -->
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+
+    <!-- Bootstrap CSS -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+
+    <!-- Bootstrap Icons -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css"
+      rel="stylesheet"
+    />
+
+    <style>
+      :root {
+        --primary-color: #0d6efd;
+        --secondary-color: #6c757d;
+        --success-color: #198754;
+        --danger-color: #dc3545;
+        --warning-color: #ffc107;
+        --info-color: #0dcaf0;
+        --light-color: #f8f9fa;
+        --dark-color: #212529;
+        --border-radius: 0.5rem;
+        --box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+      }
+
+      body {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      }
+
+      .main-container {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border-radius: var(--border-radius);
+        box-shadow: var(--box-shadow);
+        margin: 1rem 0;
+      }
+
+      .header {
+        background: linear-gradient(
+          135deg,
+          var(--primary-color),
+          var(--info-color)
+        );
+        color: white;
+        padding: 2rem 0;
+        border-radius: var(--border-radius) var(--border-radius) 0 0;
+      }
+
+      .card {
+        border: none;
+        border-radius: var(--border-radius);
+        box-shadow: var(--box-shadow);
+        transition: transform 0.2s ease-in-out;
+      }
+
+      .card:hover {
+        transform: translateY(-2px);
+      }
+
+      .card-header {
+        background: linear-gradient(135deg, var(--light-color), #e9ecef);
+        border-bottom: 1px solid #dee2e6;
+        font-weight: 600;
+        color: var(--dark-color);
+      }
+
+      #map {
+        height: 500px;
+        border-radius: var(--border-radius);
+        border: 2px solid #dee2e6;
+        box-shadow: var(--box-shadow);
+      }
+
+      .control-panel {
+        background: white;
+        border-radius: var(--border-radius);
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        box-shadow: var(--box-shadow);
+      }
+
+      .coordinate-list {
+        max-height: 200px;
+        overflow-y: auto;
+        background-color: var(--light-color);
+        border: 1px solid #dee2e6;
+        border-radius: var(--border-radius);
+        padding: 1rem;
+      }
+
+      .coordinate-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.5rem;
+        margin-bottom: 0.5rem;
+        background: white;
+        border-radius: 0.25rem;
+        border-left: 4px solid var(--primary-color);
+      }
+
+      .coordinate-item:last-child {
+        margin-bottom: 0;
+      }
+
+      .remove-btn {
+        color: var(--danger-color);
+        cursor: pointer;
+        font-weight: bold;
+        padding: 0.25rem 0.5rem;
+        border-radius: 0.25rem;
+        transition: background-color 0.2s;
+      }
+
+      .remove-btn:hover {
+        background-color: var(--danger-color);
+        color: white;
+      }
+
+      .itis-code-input {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        margin-bottom: 1rem;
+      }
+
+      .itis-code-list {
+        max-height: 150px;
+        overflow-y: auto;
+      }
+
+      .itis-code-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.5rem;
+        background: linear-gradient(135deg, var(--success-color), #20c997);
+        color: white;
+        margin-bottom: 0.5rem;
+        border-radius: 0.25rem;
+        font-weight: 500;
+      }
+
+      .json-output {
+        background: var(--dark-color);
+        color: #f8f9fa;
+        border: 1px solid #495057;
+        border-radius: var(--border-radius);
+        padding: 1rem;
+        font-family: "Courier New", monospace;
+        font-size: 0.875rem;
+        max-height: 400px;
+        overflow-y: auto;
+      }
+
+      .btn-custom {
+        border-radius: var(--border-radius);
+        font-weight: 500;
+        transition: all 0.2s ease-in-out;
+      }
+
+      .btn-custom:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 0.25rem 0.5rem rgba(0, 0, 0, 0.15);
+      }
+
+      .btn-draw {
+        background: linear-gradient(135deg, var(--success-color), #20c997);
+        border: none;
+        color: white;
+      }
+
+      .btn-clear {
+        background: linear-gradient(135deg, var(--danger-color), #e74c3c);
+        border: none;
+        color: white;
+      }
+
+      .btn-generate {
+        background: linear-gradient(135deg, var(--primary-color), #0056b3);
+        border: none;
+        color: white;
+        font-size: 1.1rem;
+        padding: 0.75rem 1.5rem;
+      }
+
+      .form-control,
+      .form-select {
+        border-radius: var(--border-radius);
+        border: 1px solid #ced4da;
+        transition: border-color 0.2s ease-in-out;
+      }
+
+      .form-control:focus,
+      .form-select:focus {
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+      }
+
+      .alert {
+        border-radius: var(--border-radius);
+        border: none;
+      }
+
+      .badge {
+        font-size: 0.875rem;
+        padding: 0.5rem 0.75rem;
+      }
+
+      .upload-area {
+        border: 2px dashed #dee2e6;
+        border-radius: var(--border-radius);
+        padding: 2rem;
+        text-align: center;
+        transition: border-color 0.2s ease-in-out;
+        background: var(--light-color);
+      }
+
+      .upload-area:hover {
+        border-color: var(--primary-color);
+        background: rgba(13, 110, 253, 0.05);
+      }
+
+      .status-indicator {
+        display: inline-block;
+        width: 0.75rem;
+        height: 0.75rem;
+        border-radius: 50%;
+        margin-right: 0.5rem;
+      }
+
+      .status-ready {
+        background-color: var(--success-color);
+      }
+
+      .status-warning {
+        background-color: var(--warning-color);
+      }
+
+      .status-error {
+        background-color: var(--danger-color);
+      }
+
+      .floating-action {
+        position: fixed;
+        bottom: 2rem;
+        right: 2rem;
+        z-index: 1000;
+      }
+
+      @media (max-width: 768px) {
+        .main-container {
+          margin: 0.5rem;
+        }
+
+        .header {
+          padding: 1rem 0;
+        }
+
+        #map {
+          height: 300px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container-fluid">
+      <div class="main-container">
+        <!-- Header -->
+        <div class="header text-center">
+          <h1 class="mb-2">
+            <i class="bi bi-geo-alt-fill me-2"></i>
+            J2735 TIM Message Generator
+          </h1>
+          <p class="mb-0 opacity-75">
+            Create and manage Traveler Information Messages with precision
+          </p>
+        </div>
+
+        <div class="p-4">
+          <div class="row">
+            <!-- Map Column -->
+            <div class="col-lg-8">
+              <div class="card">
+                <div
+                  class="card-header d-flex justify-content-between align-items-center"
+                >
+                  <h5 class="mb-0">
+                    <i class="bi bi-map me-2"></i>
+                    Interactive Map
+                  </h5>
+                  <div class="d-flex gap-2">
+                    <button id="drawBtn" class="btn btn-draw btn-custom btn-sm">
+                      <i class="bi bi-pencil me-1"></i>
+                      Draw Line
+                    </button>
+                    <button
+                      id="clearBtn"
+                      class="btn btn-clear btn-custom btn-sm"
+                    >
+                      <i class="bi bi-trash me-1"></i>
+                      Clear
+                    </button>
+                    <span id="coordCount" class="badge bg-secondary">
+                      <i class="bi bi-geo me-1"></i>
+                      0 coordinates
+                    </span>
+                  </div>
+                </div>
+                <div class="card-body p-0">
+                  <div id="map"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Control Panel Column -->
+            <div class="col-lg-4">
+              <!-- Coordinates Panel -->
+              <div class="card mb-3">
+                <div class="card-header">
+                  <h6 class="mb-0">
+                    <i class="bi bi-geo-alt me-2"></i>
+                    Coordinates
+                  </h6>
+                </div>
+                <div class="card-body">
+                  <div id="coordinateList" class="coordinate-list">
+                    <p class="text-muted text-center mb-0">
+                      <i class="bi bi-info-circle me-1"></i>
+                      Draw a line on the map to see coordinates
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Message Settings Panel -->
+              <div class="card mb-3">
+                <div class="card-header">
+                  <h6 class="mb-0">
+                    <i class="bi bi-gear me-2"></i>
+                    Message Settings
+                  </h6>
+                </div>
+                <div class="card-body">
+                  <div class="row">
+                    <div class="col-md-6 mb-3">
+                      <label for="priority" class="form-label">Priority</label>
+                      <select id="priority" class="form-select">
+                        <option value="0">0 - Lowest</option>
+                        <option value="1" selected>1 - Low</option>
+                        <option value="2">2 - Medium</option>
+                        <option value="3">3 - High</option>
+                        <option value="4">4 - Higher</option>
+                        <option value="5">5 - Highest</option>
+                        <option value="6">6 - Emergency</option>
+                        <option value="7">7 - Critical</option>
+                      </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                      <label for="frameType" class="form-label"
+                        >Frame Type</label
+                      >
+                      <select id="frameType" class="form-select">
+                        <option value="advisory" selected>Advisory</option>
+                        <option value="roadSignage">Road Signage</option>
+                        <option value="commercialSignage">
+                          Commercial Signage
+                        </option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="row">
+                    <div class="col-md-6 mb-3">
+                      <label for="laneWidth" class="form-label"
+                        >Lane Width (cm)</label
+                      >
+                      <input
+                        type="number"
+                        id="laneWidth"
+                        class="form-control"
+                        value="2500"
+                        min="0"
+                        max="10000"
+                      />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                      <label for="directionality" class="form-label"
+                        >Directionality</label
+                      >
+                      <select id="directionality" class="form-select">
+                        <option value="both" selected>Both Directions</option>
+                        <option value="forward">Forward Only</option>
+                        <option value="backward">Backward Only</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="row">
+                    <div class="col-12 mb-3">
+                      <label for="startTime" class="form-label"
+                        >Start Time</label
+                      >
+                      <input
+                        type="datetime-local"
+                        id="startTime"
+                        class="form-control"
+                        step="60"
+                      />
+                      <div class="form-text">
+                        <i class="bi bi-clock me-1"></i>
+                        When the TIM message becomes active (leave empty for
+                        current time)
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="row">
+                    <div class="col-12 mb-3">
+                      <label for="durationTime" class="form-label"
+                        >Duration (minutes)</label
+                      >
+                      <input
+                        type="number"
+                        id="durationTime"
+                        class="form-control"
+                        value="480"
+                        min="1"
+                        max="1440"
+                        placeholder="480"
+                      />
+                      <div class="form-text">
+                        <i class="bi bi-hourglass-split me-1"></i>
+                        How long the message is active (1-1440 minutes, max 24
+                        hours)
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ITIS Codes Panel -->
+              <div class="card mb-3">
+                <div class="card-header">
+                  <h6 class="mb-0">
+                    <i class="bi bi-tags me-2"></i>
+                    ITIS Codes
+                  </h6>
+                </div>
+                <div class="card-body">
+                  <div class="itis-code-input">
+                    <input
+                      type="number"
+                      id="itisInput"
+                      class="form-control"
+                      placeholder="Enter ITIS code"
+                      min="0"
+                      max="65535"
+                    />
+                    <button
+                      id="addItisBtn"
+                      class="btn btn-success btn-custom btn-sm"
+                    >
+                      <i class="bi bi-plus"></i>
+                    </button>
+                  </div>
+                  <div id="itisCodeList" class="itis-code-list">
+                    <p class="text-muted text-center mb-0">
+                      <i class="bi bi-info-circle me-1"></i>
+                      Add ITIS codes for the message content
+                    </p>
+                  </div>
+                  <div
+                    class="alert alert-warning mt-2"
+                    id="itisWarning"
+                    style="display: none"
+                  >
+                    <small>
+                      <i class="bi bi-exclamation-triangle me-1"></i>
+                      At least one ITIS code is required to generate a TIM
+                      message.
+                    </small>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Upload Panel -->
+              <div class="card mb-3">
+                <div class="card-header">
+                  <h6 class="mb-0">
+                    <i class="bi bi-upload me-2"></i>
+                    Upload Existing TIM Message
+                  </h6>
+                </div>
+                <div class="card-body">
+                  <div class="upload-area mb-3">
+                    <i
+                      class="bi bi-file-earmark-json fs-1 text-primary mb-2"
+                    ></i>
+                    <p class="mb-2">Upload JSON TIM Message</p>
+                    <input
+                      type="file"
+                      id="jsonFileInput"
+                      class="form-control"
+                      accept=".json"
+                    />
+                  </div>
+
+                  <div class="upload-area mb-3">
+                    <i class="bi bi-file-earmark-text fs-1 text-info mb-2"></i>
+                    <p class="mb-2">Upload UPER Hex Message</p>
+                    <input
+                      type="file"
+                      id="uperFileInput"
+                      class="form-control"
+                      accept=".hex,.txt"
+                    />
+                  </div>
+
+                  <div class="mb-3">
+                    <label for="uperTextInput" class="form-label"
+                      >Or Paste UPER Hex</label
+                    >
+                    <textarea
+                      id="uperTextInput"
+                      class="form-control"
+                      rows="3"
+                      placeholder="Paste UPER hex string here..."
+                    ></textarea>
+                  </div>
+
+                  <button
+                    id="decodeUperBtn"
+                    class="btn btn-info btn-custom w-100"
+                    disabled
+                  >
+                    <i class="bi bi-code-slash me-1"></i>
+                    Decode UPER Hex
+                  </button>
+                </div>
+              </div>
+
+              <!-- Deployment Settings Panel -->
+              <div class="card mb-3">
+                <div class="card-header">
+                  <h6 class="mb-0">
+                    <i class="bi bi-geo-fill me-2"></i>
+                    Deployment Settings
+                  </h6>
+                </div>
+                <div class="card-body">
+                  <label for="gnisCode" class="form-label">GNIS Code</label>
+                  <input
+                    type="number"
+                    id="gnisCode"
+                    class="form-control"
+                    placeholder="Enter GNIS code (decimal)"
+                    min="0"
+                    max="16777215"
+                  />
+                  <div class="form-text">
+                    <i class="bi bi-info-circle me-1"></i>
+                    3-byte code identifying your geographic area
+                  </div>
+                </div>
+              </div>
+
+              <!-- Generate Button -->
+              <div class="card">
+                <div class="card-body">
+                  <button
+                    id="generateBtn"
+                    class="btn btn-generate btn-custom w-100"
+                    disabled
+                  >
+                    <i class="bi bi-lightning me-2"></i>
+                    Generate TIM Message
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Output Section -->
+          <div class="row mt-4" id="outputSection" style="display: none">
+            <div class="col-12">
+              <div class="card">
+                <div class="card-header">
+                  <h5 class="mb-0">
+                    <i class="bi bi-file-earmark-code me-2"></i>
+                    Generated J2735 TIM Message
+                  </h5>
+                </div>
+                <div class="card-body">
+                  <div class="row">
+                    <div class="col-lg-8">
+                      <h6>Complete TIM Message</h6>
+                      <pre id="timOutput" class="json-output"></pre>
+                    </div>
+                    <div class="col-lg-4">
+                      <h6>Encoded Hex</h6>
+                      <pre id="hexOutput" class="json-output"></pre>
+                    </div>
+                  </div>
+                  <div class="mt-3 d-flex flex-wrap gap-2">
+                    <button
+                      id="downloadTimBtn"
+                      class="btn btn-success btn-custom"
+                    >
+                      <i class="bi bi-download me-1"></i>
+                      Download TIM Message
+                    </button>
+                    <button id="downloadHexBtn" class="btn btn-info btn-custom">
+                      <i class="bi bi-download me-1"></i>
+                      Download Hex
+                    </button>
+                    <button
+                      id="copyTimBtn"
+                      class="btn btn-secondary btn-custom"
+                    >
+                      <i class="bi bi-clipboard me-1"></i>
+                      Copy TIM to Clipboard
+                    </button>
+                    <button id="copyHexBtn" class="btn btn-warning btn-custom">
+                      <i class="bi bi-clipboard me-1"></i>
+                      Copy Hex to Clipboard
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+      // Global variables
+      let map;
+      let drawingLayer;
+      let coordinates = [];
+      let itisCodes = [];
+      let isDrawing = false;
+
+      // Initialize map
+      function initMap() {
+        map = L.map("map").setView([33.7604, -84.3961], 13);
+
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: "© OpenStreetMap contributors",
+        }).addTo(map);
+
+        drawingLayer = L.layerGroup().addTo(map);
+
+        // Map click handler
+        map.on("click", function (e) {
+          if (isDrawing) {
+            addCoordinate(e.latlng.lat, e.latlng.lng);
+          }
+        });
+      }
+
+      // Add coordinate to the list
+      function addCoordinate(lat, lng) {
+        coordinates.push([lat, lng]);
+        updateCoordinateList();
+        updateMap();
+        updateGenerateButton();
+      }
+
+      // Update coordinate list display
+      function updateCoordinateList() {
+        const list = document.getElementById("coordinateList");
+        const count = document.getElementById("coordCount");
+
+        count.innerHTML = `<i class="bi bi-geo me-1"></i>${coordinates.length} coordinates`;
+
+        if (coordinates.length === 0) {
+          list.innerHTML =
+            '<p class="text-muted text-center mb-0"><i class="bi bi-info-circle me-1"></i>Draw a line on the map to see coordinates</p>';
+          return;
+        }
+
+        list.innerHTML = coordinates
+          .map(
+            (coord, index) => `
+                        <div class="coordinate-item">
+                            <span><strong>${
+                              index + 1
+                            }.</strong> ${coord[0].toFixed(
+              6
+            )}, ${coord[1].toFixed(6)}</span>
+                            <span class="remove-btn" onclick="removeCoordinate(${index})">
+                                <i class="bi bi-x-lg"></i>
+                            </span>
+                        </div>
+                    `
+          )
+          .join("");
+      }
+
+      // Remove coordinate
+      function removeCoordinate(index) {
+        coordinates.splice(index, 1);
+        updateCoordinateList();
+        updateMap();
+        updateGenerateButton();
+      }
+
+      // Update map display
+      function updateMap() {
+        drawingLayer.clearLayers();
+
+        if (coordinates.length > 0) {
+          // Draw points
+          coordinates.forEach((coord, index) => {
+            L.circleMarker(coord, {
+              radius: 6,
+              fillColor: index === 0 ? "#198754" : "#0d6efd",
+              color: "#fff",
+              weight: 2,
+              opacity: 1,
+              fillOpacity: 0.8,
+            })
+              .addTo(drawingLayer)
+              .bindPopup(
+                `Point ${index + 1}: ${coord[0].toFixed(6)}, ${coord[1].toFixed(
+                  6
+                )}`
+              );
+          });
+
+          // Draw line
+          if (coordinates.length > 1) {
+            L.polyline(coordinates, {
+              color: "#dc3545",
+              weight: 3,
+              opacity: 0.8,
+            }).addTo(drawingLayer);
+          }
+        }
+      }
+
+      // Update generate button state
+      function updateGenerateButton() {
+        const generateBtn = document.getElementById("generateBtn");
+        const itisWarning = document.getElementById("itisWarning");
+
+        const hasCoordinates = coordinates.length >= 2;
+        const hasItisCodes = itisCodes.length >= 1;
+
+        generateBtn.disabled = !hasCoordinates || !hasItisCodes;
+
+        if (hasCoordinates && !hasItisCodes) {
+          itisWarning.style.display = "block";
+        } else {
+          itisWarning.style.display = "none";
+        }
+      }
+
+      // Add ITIS code
+      function addItisCode() {
+        const input = document.getElementById("itisInput");
+        const code = parseInt(input.value);
+
+        if (isNaN(code) || code < 0 || code > 65535) {
+          alert("Please enter a valid ITIS code (0-65535)");
+          return;
+        }
+
+        if (itisCodes.includes(code)) {
+          alert("This ITIS code is already added");
+          return;
+        }
+
+        itisCodes.push(code);
+        updateItisCodeList();
+        updateGenerateButton();
+        input.value = "";
+      }
+
+      // Remove ITIS code
+      function removeItisCode(index) {
+        itisCodes.splice(index, 1);
+        updateItisCodeList();
+        updateGenerateButton();
+      }
+
+      // Update ITIS code list display
+      function updateItisCodeList() {
+        const list = document.getElementById("itisCodeList");
+
+        if (itisCodes.length === 0) {
+          list.innerHTML =
+            '<p class="text-muted text-center mb-0"><i class="bi bi-info-circle me-1"></i>Add ITIS codes for the message content</p>';
+          return;
+        }
+
+        list.innerHTML = itisCodes
+          .map(
+            (code, index) => `
+                        <div class="itis-code-item">
+                            <span><i class="bi bi-tag me-1"></i>ITIS ${code}</span>
+                            <span class="remove-btn" onclick="removeItisCode(${index})">
+                                <i class="bi bi-x-lg"></i>
+                            </span>
+                        </div>
+                    `
+          )
+          .join("");
+      }
+
+      // Generate TIM message
+      async function generateTimMessage() {
+        console.log("generateTimMessage called");
+
+        if (coordinates.length < 2) {
+          alert("Please draw at least 2 points on the map");
+          return;
+        }
+
+        if (itisCodes.length === 0) {
+          alert("Please add at least one ITIS code");
+          return;
+        }
+
+        const data = {
+          coordinates: coordinates,
+          itisCodes: itisCodes,
+          priority: parseInt(document.getElementById("priority").value),
+          frameType: document.getElementById("frameType").value,
+          laneWidth: parseInt(document.getElementById("laneWidth").value),
+          directionality: document.getElementById("directionality").value,
+          gnisCode: document.getElementById("gnisCode").value.trim(),
+          startTime: document.getElementById("startTime").value || null,
+          durationTime:
+            parseInt(document.getElementById("durationTime").value) || 480,
+        };
+
+        console.log("Sending data to API:", data);
+
+        try {
+          console.log("Making fetch request to /api/generate-tim");
+          const response = await fetch("/api/generate-tim", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(data),
+          });
+
+          console.log("Response received:", response);
+          console.log("Response status:", response.status);
+
+          const result = await response.json();
+          console.log("Response JSON:", result);
+
+          if (result.success) {
+            displayOutput(result.tim_message, result.encoded_hex);
+          } else {
+            alert("Error: " + result.error);
+          }
+        } catch (error) {
+          console.error("Error in generateTimMessage:", error);
+          alert("Error generating TIM message: " + error.message);
+        }
+      }
+
+      // Handle JSON file upload
+      async function handleJsonFileUpload(file) {
+        try {
+          const text = await file.text();
+          const jsonData = JSON.parse(text);
+
+          const response = await fetch("/api/validate-tim-json", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(jsonData),
+          });
+
+          const result = await response.json();
+
+          if (result.success) {
+            // Populate form with extracted data
+            if (result.itis_codes && result.itis_codes.length > 0) {
+              itisCodes = [...result.itis_codes];
+              updateItisCodeList();
+            }
+
+            // Populate message settings if available
+            if (result.message_settings) {
+              const settings = result.message_settings;
+
+              if (settings.priority !== undefined) {
+                document.getElementById("priority").value = settings.priority;
+              }
+
+              if (settings.frameType) {
+                document.getElementById("frameType").value = settings.frameType;
+              }
+
+              if (settings.laneWidth !== undefined) {
+                document.getElementById("laneWidth").value = settings.laneWidth;
+              }
+
+              if (settings.directionality) {
+                document.getElementById("directionality").value =
+                  settings.directionality;
+              }
+
+              // Handle start time and duration
+              if (settings.startTime !== undefined) {
+                const startDate = convertMoyToDate(settings.startTime);
+                if (startDate) {
+                  document.getElementById("startTime").value = startDate;
+                }
+              }
+
+              if (settings.durationTime !== undefined) {
+                document.getElementById("durationTime").value =
+                  settings.durationTime;
+              }
+            }
+
+            // Plot coordinates on map if available
+            if (result.coordinates && result.coordinates.length > 0) {
+              coordinates = [...result.coordinates];
+              updateCoordinateList();
+              updateMap();
+              updateGenerateButton();
+
+              // Center map on the coordinates
+              if (coordinates.length > 0) {
+                const bounds = L.latLngBounds(coordinates);
+                map.fitBounds(bounds, { padding: [20, 20] });
+              }
+            }
+
+            // Display the loaded message
+            displayOutput(result.tim_message, null);
+
+            alert("JSON TIM message loaded successfully!");
+          } else {
+            alert("Error loading JSON: " + result.error);
+          }
+        } catch (error) {
+          console.error("Error loading JSON file:", error);
+          alert("Error loading JSON file: " + error.message);
+        }
+      }
+
+      // Handle UPER hex file upload
+      async function handleUperFileUpload(file) {
+        try {
+          const text = await file.text();
+          await decodeUperHex(text);
+        } catch (error) {
+          console.error("Error loading UPER file:", error);
+          alert("Error loading UPER file: " + error.message);
+        }
+      }
+
+      // Decode UPER hex string
+      async function decodeUperHex(uperHex) {
+        if (!uperHex || !uperHex.trim()) {
+          alert("Please provide UPER hex data");
+          return;
+        }
+
+        try {
+          const response = await fetch("/api/decode-uper", {
+            method: "POST",
+            headers: {
+              "Content-Type": "text/plain",
+            },
+            body: uperHex.trim(),
+          });
+
+          const result = await response.json();
+
+          if (result.success) {
+            // Extract ITIS codes from decoded message
+            const decodedMessage = result.decoded_message;
+            const extractedItisCodes = [];
+
+            try {
+              const ti = decodedMessage.value.TravelerInformation;
+              if (ti.dataFrames && ti.dataFrames.length > 0) {
+                const df = ti.dataFrames[0];
+                if (df.content && df.content.advisory) {
+                  for (const item of df.content.advisory) {
+                    if (item.item && item.item.itis) {
+                      extractedItisCodes.push(item.item.itis);
+                    }
+                  }
+                }
+              }
+            } catch (e) {
+              console.warn(
+                "Could not extract ITIS codes from decoded message:",
+                e
+              );
+            }
+
+            // Update ITIS codes if found
+            if (extractedItisCodes.length > 0) {
+              itisCodes = [...extractedItisCodes];
+              updateItisCodeList();
+            }
+
+            // Try to extract message settings from the decoded message
+            try {
+              const ti = decodedMessage.value.TravelerInformation;
+              if (ti.dataFrames && ti.dataFrames.length > 0) {
+                const df = ti.dataFrames[0];
+
+                // Extract priority
+                if (df.priority !== undefined) {
+                  document.getElementById("priority").value = df.priority;
+                }
+
+                // Extract frame type
+                if (df.frameType) {
+                  document.getElementById("frameType").value = df.frameType;
+                }
+
+                // Extract lane width and directionality from regions
+                if (df.regions && df.regions.length > 0) {
+                  const region = df.regions[0];
+
+                  if (region.laneWidth !== undefined) {
+                    document.getElementById("laneWidth").value =
+                      region.laneWidth;
+                  }
+
+                  if (region.directionality) {
+                    document.getElementById("directionality").value =
+                      region.directionality;
+                  }
+                }
+
+                // Extract start time and duration
+                if (df.startTime !== undefined) {
+                  const startDate = convertMoyToDate(df.startTime);
+                  if (startDate) {
+                    document.getElementById("startTime").value = startDate;
+                  }
+                }
+
+                if (df.durationTime !== undefined) {
+                  document.getElementById("durationTime").value =
+                    df.durationTime;
+                }
+              }
+            } catch (e) {
+              console.warn(
+                "Could not extract message settings from decoded message:",
+                e
+              );
+            }
+
+            // Try to extract coordinates from the decoded message
+            try {
+              const ti = decodedMessage.value.TravelerInformation;
+              if (ti.dataFrames && ti.dataFrames.length > 0) {
+                const df = ti.dataFrames[0];
+                if (df.regions && df.regions.length > 0) {
+                  const region = df.regions[0];
+                  const extractedCoordinates = [];
+
+                  // Extract anchor point
+                  if (region.anchor) {
+                    const anchor_lat = region.anchor.lat / 1e7;
+                    const anchor_lon = region.anchor.long / 1e7;
+                    extractedCoordinates.push([anchor_lat, anchor_lon]);
+                  }
+
+                  // Extract path nodes (simplified extraction)
+                  if (
+                    region.description &&
+                    region.description.path &&
+                    region.description.path.offset
+                  ) {
+                    const offset = region.description.path.offset;
+
+                    if (offset.xy && offset.xy.nodes) {
+                      // Handle XY nodes (simplified conversion)
+                      let prev_lat = extractedCoordinates[0]
+                        ? extractedCoordinates[0][0]
+                        : 0;
+                      let prev_lon = extractedCoordinates[0]
+                        ? extractedCoordinates[0][1]
+                        : 0;
+
+                      for (const node of offset.xy.nodes) {
+                        if (node.delta) {
+                          const nodeType = Object.keys(node.delta)[0];
+                          if (nodeType.startsWith("node-XY")) {
+                            const xy_data = node.delta[nodeType];
+                            const x_meters = xy_data.x / 100;
+                            const y_meters = xy_data.y / 100;
+
+                            // Simple conversion (approximate)
+                            const lat_offset = y_meters / 111320;
+                            const lon_offset =
+                              x_meters /
+                              (111320 * Math.cos((prev_lat * Math.PI) / 180));
+
+                            const new_lat = prev_lat + lat_offset;
+                            const new_lon = prev_lon + lon_offset;
+                            extractedCoordinates.push([new_lat, new_lon]);
+                            prev_lat = new_lat;
+                            prev_lon = new_lon;
+                          }
+                        }
+                      }
+                    } else if (offset.ll && offset.ll.nodes) {
+                      // Handle LL nodes
+                      let prev_lat = extractedCoordinates[0]
+                        ? extractedCoordinates[0][0]
+                        : 0;
+                      let prev_lon = extractedCoordinates[0]
+                        ? extractedCoordinates[0][1]
+                        : 0;
+
+                      for (const node of offset.ll.nodes) {
+                        if (node.delta) {
+                          const nodeType = Object.keys(node.delta)[0];
+                          if (nodeType.startsWith("node-LL")) {
+                            const ll_data = node.delta[nodeType];
+                            const lat_offset = ll_data.lat / 1e7;
+                            const lon_offset = ll_data.lon / 1e7;
+
+                            const new_lat = prev_lat + lat_offset;
+                            const new_lon = prev_lon + lon_offset;
+                            extractedCoordinates.push([new_lat, new_lon]);
+                            prev_lat = new_lat;
+                            prev_lon = new_lon;
+                          } else if (nodeType === "node-LatLon") {
+                            const ll_data = node.delta[nodeType];
+                            const lat = ll_data.lat / 1e7;
+                            const lon = ll_data.long / 1e7;
+                            extractedCoordinates.push([lat, lon]);
+                            prev_lat = lat;
+                            prev_lon = lon;
+                          }
+                        }
+                      }
+                    }
+                  }
+
+                  // Update coordinates if found
+                  if (extractedCoordinates.length > 0) {
+                    coordinates = [...extractedCoordinates];
+                    updateCoordinateList();
+                    updateMap();
+                    updateGenerateButton();
+
+                    // Center map on the coordinates
+                    if (coordinates.length > 0) {
+                      const bounds = L.latLngBounds(coordinates);
+                      map.fitBounds(bounds, { padding: [20, 20] });
+                    }
+                  }
+                }
+              }
+            } catch (e) {
+              console.warn(
+                "Could not extract coordinates from decoded message:",
+                e
+              );
+            }
+
+            // Display the decoded message
+            displayOutput(decodedMessage, uperHex.trim());
+
+            alert("UPER hex decoded successfully!");
+          } else {
+            alert("Error decoding UPER hex: " + result.error);
+          }
+        } catch (error) {
+          console.error("Error decoding UPER hex:", error);
+          alert("Error decoding UPER hex: " + error.message);
+        }
+      }
+
+      // Update decode button state
+      function updateDecodeButton() {
+        const decodeBtn = document.getElementById("decodeUperBtn");
+        const uperText = document.getElementById("uperTextInput").value.trim();
+        decodeBtn.disabled = !uperText;
+      }
+
+      // Display output
+      function displayOutput(timMessage, encodedHex) {
+        document.getElementById("timOutput").textContent = JSON.stringify(
+          timMessage,
+          null,
+          2
+        );
+        document.getElementById("hexOutput").textContent =
+          encodedHex || "Failed to encode";
+        document.getElementById("outputSection").style.display = "block";
+
+        // Store for download
+        window.lastTimMessage = timMessage;
+        window.lastEncodedHex = encodedHex;
+      }
+
+      // Helper function to convert MOY to datetime-local format
+      function convertMoyToDate(moy) {
+        try {
+          const currentYear = new Date().getFullYear();
+          const dayOfYear = Math.floor(moy / 1440) + 1;
+          const minutesInDay = moy % 1440;
+          const hours = Math.floor(minutesInDay / 60);
+          const minutes = minutesInDay % 60;
+
+          const date = new Date(currentYear, 0, dayOfYear, hours, minutes);
+
+          const year = date.getFullYear();
+          const month = String(date.getMonth() + 1).padStart(2, "0");
+          const day = String(date.getDate()).padStart(2, "0");
+          const hour = String(hours).padStart(2, "0");
+          const minute = String(minutes).padStart(2, "0");
+
+          return `${year}-${month}-${day}T${hour}:${minute}`;
+        } catch (e) {
+          console.warn("Could not convert MOY to date:", e);
+          return null;
+        }
+      }
+
+      // Download functions
+      function downloadJson(data, filename) {
+        const blob = new Blob([JSON.stringify(data, null, 2)], {
+          type: "application/json",
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      // Event listeners
+      document.addEventListener("DOMContentLoaded", function () {
+        initMap();
+        updateGenerateButton();
+
+        // Drawing controls
+        document
+          .getElementById("drawBtn")
+          .addEventListener("click", function () {
+            isDrawing = !isDrawing;
+            this.innerHTML = isDrawing
+              ? '<i class="bi bi-stop me-1"></i>Stop Drawing'
+              : '<i class="bi bi-pencil me-1"></i>Draw Line';
+            this.classList.toggle("btn-warning", isDrawing);
+            this.classList.toggle("btn-draw", !isDrawing);
+          });
+
+        document
+          .getElementById("clearBtn")
+          .addEventListener("click", function () {
+            coordinates = [];
+            updateCoordinateList();
+            updateMap();
+            updateGenerateButton();
+          });
+
+        // ITIS code controls
+        document
+          .getElementById("addItisBtn")
+          .addEventListener("click", addItisCode);
+        document
+          .getElementById("itisInput")
+          .addEventListener("keypress", function (e) {
+            if (e.key === "Enter") {
+              addItisCode();
+            }
+          });
+
+        // Generate button
+        document
+          .getElementById("generateBtn")
+          .addEventListener("click", generateTimMessage);
+
+        // File upload handlers
+        document
+          .getElementById("jsonFileInput")
+          .addEventListener("change", function (e) {
+            const file = e.target.files[0];
+            if (file) {
+              handleJsonFileUpload(file);
+            }
+          });
+
+        document
+          .getElementById("uperFileInput")
+          .addEventListener("change", function (e) {
+            const file = e.target.files[0];
+            if (file) {
+              handleUperFileUpload(file);
+            }
+          });
+
+        document
+          .getElementById("uperTextInput")
+          .addEventListener("input", updateDecodeButton);
+
+        document
+          .getElementById("decodeUperBtn")
+          .addEventListener("click", function () {
+            const uperText = document
+              .getElementById("uperTextInput")
+              .value.trim();
+            if (uperText) {
+              decodeUperHex(uperText);
+            }
+          });
+
+        // Download buttons
+        document
+          .getElementById("downloadTimBtn")
+          .addEventListener("click", function () {
+            if (window.lastTimMessage) {
+              downloadJson(window.lastTimMessage, "tim_message.json");
+            }
+          });
+
+        document
+          .getElementById("downloadHexBtn")
+          .addEventListener("click", function () {
+            if (window.lastEncodedHex) {
+              const blob = new Blob([window.lastEncodedHex], {
+                type: "text/plain",
+              });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = "tim_message.hex";
+              document.body.appendChild(a);
+              a.click();
+              document.body.removeChild(a);
+              URL.revokeObjectURL(url);
+            }
+          });
+
+        document
+          .getElementById("copyTimBtn")
+          .addEventListener("click", function () {
+            if (window.lastTimMessage) {
+              navigator.clipboard
+                .writeText(JSON.stringify(window.lastTimMessage, null, 2))
+                .then(() => alert("TIM message copied to clipboard!"))
+                .catch(() => alert("Failed to copy to clipboard"));
+            }
+          });
+
+        document
+          .getElementById("copyHexBtn")
+          .addEventListener("click", function () {
+            if (window.lastEncodedHex) {
+              navigator.clipboard
+                .writeText(window.lastEncodedHex)
+                .then(() => alert("Hex encoding copied to clipboard!"))
+                .catch(() => alert("Failed to copy hex to clipboard"));
+            }
+          });
+      });
+    </script>
+  </body>
+</html>

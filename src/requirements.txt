@@ -1,0 +1,4 @@
+Flask
+Werkzeug
+requests
+pydantic>=2.0.0

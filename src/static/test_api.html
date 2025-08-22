@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Test</title>
+</head>
+<body>
+    <h1>J2735 TIM API Test</h1>
+    <button onclick="testAPI()">Test API</button>
+    <div id="result"></div>
+
+    <script>
+        async function testAPI() {
+            const testData = {
+                coordinates: [
+                    [33.7604, -84.3961],
+                    [33.7605, -84.3962]
+                ],
+                itisCodes: [268, 5128],
+                priority: 1,
+                frameType: "advisory",
+                laneWidth: 2500,
+                directionality: "both"
+            };
+
+            try {
+                console.log("Sending test data:", testData);
+                
+                const response = await fetch('/api/generate-tim', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(testData)
+                });
+
+                console.log("Response status:", response.status);
+                console.log("Response headers:", response.headers);
+
+                const result = await response.json();
+                console.log("Response data:", result);
+
+                document.getElementById('result').innerHTML = 
+                    '<pre>' + JSON.stringify(result, null, 2) + '</pre>';
+
+            } catch (error) {
+                console.error("Error:", error);
+                document.getElementById('result').innerHTML = 
+                    '<p style="color: red;">Error: ' + error.message + '</p>';
+            }
+        }
+    </script>
+</body>
+</html>
